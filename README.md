@@ -31,32 +31,39 @@ Finally, the dual-write problem was solved to ensure that posts that go to the d
 
 ## Results
 
-100K users, 100 celebrities.
+1M users, 10 celebrities.
 
-Each user follows 17 celebrities and about 50 regular users. 6.7M follow relationships in total.
+Every user follows all 10 celebrities (1M followers each). The first 10,000 users also follow 50 regular users each. 10.5M follow relationships in total.
 
-10,000 normal posts + 100 celeb posts tested.
+5 batches sent 10 seconds apart, each with 10,000 normal posts + 10 celeb posts (~1K posts/s).
 
-| Strategy | Feed-Fetch p99 | Delivery p99 |
+| Strategy | Feed-Fetch p99 | Slowest Delivery |
 |---|---|---|
-| Fan Out Everyone's | 17.50 ms | 11,308.30 ms |
-| No Caching | 198.24 ms | 0 ms |
-| Fan Out Only Normal Posts (Hybrid) | 17.00 ms | 4,345.29 ms |
+| Fan Out Everyone's | 9.42 ms | 23,103 ms |
+| No Caching | 173.04 ms | 0 ms |
+| Fan Out Only Normal Posts (Hybrid) | 8.91 ms | 1,082 ms |
+
+No caching reads each followed user's latest post from Cassandra, all in parallel, with consistency ALL.
 
 Hybrid achieves **100.3%** of optimal read performance, where % = (hybrid − worst) / (fan out everyone's − worst).
 
-Hybrid's performance is 11.7x better than no caching.
+Hybrid's performance is 19.4x better than no caching.
 
-Hybrid does **22.7%** of fan out everyone's delivery work: 500K normal posts + 100 celeb posts written to mailbox, instead of all 2.2M posts.
+Hybrid delivers posts 21x faster than fan out everyone's.
+
+Hybrid does **4.8%** of fan out everyone's delivery work: 500K normal posts + 10 celeb posts written per batch, instead of 10.5M.
 
 | Kafka Consumers | Cache-Delivery Throughput |
 |---|---|
-| 1 | 599 tweets/s |
-| 4 | 1,970 tweets/s (**3.3x**) |
+| 1 | 1,903 tweets/s |
+| 4 | 4,425 tweets/s (**2.3x**) |
+| 8 (8 partitions) | 5,240 tweets/s (**2.75x**) |
 
-Secondary index improved p99 follower-fetch latency from 11.84 s to 250.65 ms (47x).
+The feed Redis runs at 100% of one core during delivery, so it is the bottleneck past 4 consumers.
 
-Column for follower count improved p99 popularity-check latency from 94.54 ms to 8.54 ms (11x).
+Secondary index improved p99 follower-fetch latency from 5,754.40 ms to 0.398 ms (~14,000x).
+
+Column for follower count improved p99 popularity-check latency for celebrities from 263.03 ms to 0.095 ms (~2,800x). For regular users, both take about 0.35 ms.
 
 ## To Setup and Run
 
@@ -67,4 +74,4 @@ Run `./stop.sh`. Stopping does not delete the stored post and user data.
 
 Both start and stop should take around a minute to finish.
 
-I used ghz and sent commands to a gRPC API that calls functions to run performance benchmarks. The sign-ups and follow calls work, but it's slow when you have to populate 100K users and 6.7M follows relationships quickly. I used MySQL terminal directly for this. 100K users, 100 celebrities, each user follows 17 celebrities and 50 random users.
+I used ghz and sent commands to a gRPC API that calls functions to run performance benchmarks.
