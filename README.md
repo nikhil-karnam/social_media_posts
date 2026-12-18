@@ -45,9 +45,7 @@ Every user follows all 10 celebrities (1M followers each). The first 10,000 user
 
 Hybrid matches optimal read performance, and is 19.4x better than no caching.
 
-Hybrid delivers posts 21x faster than fan out everyone's.
-
-Hybrid does **4.8%** of fan out everyone's delivery work: 500K normal posts + 10 celeb posts written per batch, instead of 10.5M.
+Hybrid delivers posts 21x faster than fan out everyone's, and it does **4.8%** of fan out everyone's delivery work: 500K normal posts + 10 celeb posts written per batch, instead of 10.5M.
 
 | Kafka Consumers | Cache-Delivery Throughput |
 |---|---|
