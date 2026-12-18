@@ -95,7 +95,7 @@ kafka-configs.sh --bootstrap-server "$KAFKA_ADDRS" --alter \
 
 # 12. LANES consumers
 for i in $(seq 1 "$LANES"); do
-  setsid go run ./cmd/consumer &
+    setsid go run ./cmd/consumer > consumer$i.log 2>&1 &
 done
 
 # 13. api

@@ -227,7 +227,7 @@ func OpenMail(user string) []string {
 
 	var feed []string
 	for _, k := range slices.Backward(slices.Sorted(maps.Keys(all))) {
-		if len(feed) == 20 {
+		if len(feed) == 150 {
 			break
 		}
 		nanos, _ := strconv.ParseInt(k[:20], 10, 64)
@@ -256,7 +256,7 @@ func DumpsterfireOpenMail(user string) []string {
 
 	var feed []string
 	for _, k := range slices.Backward(slices.Sorted(maps.Keys(all))) {
-		if len(feed) == 20 {
+		if len(feed) == 150 {
 			break
 		}
 		nanos, _ := strconv.ParseInt(k[:20], 10, 64)
