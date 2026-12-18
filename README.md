@@ -39,15 +39,11 @@ Every user follows all 10 celebrities (1M followers each). The first 10,000 user
 
 | Strategy | Feed-Fetch p99 | Slowest Delivery |
 |---|---|---|
-| Fan Out Everyone's | 9.42 ms | 23,103 ms |
 | No Caching | 173.04 ms | 0 ms |
+| Fan Out Everyone's | 9.42 ms | 23,103 ms |
 | Fan Out Only Normal Posts (Hybrid) | 8.91 ms | 1,082 ms |
 
-No caching reads each followed user's latest post from Cassandra, all in parallel, with consistency ALL.
-
-Hybrid achieves **100.3%** of optimal read performance, where % = (hybrid − worst) / (fan out everyone's − worst).
-
-Hybrid's performance is 19.4x better than no caching.
+Hybrid matches optimal read performance, and is 19.4x better than no caching.
 
 Hybrid delivers posts 21x faster than fan out everyone's.
 
@@ -59,7 +55,7 @@ Hybrid does **4.8%** of fan out everyone's delivery work: 500K normal posts + 10
 | 4 | 4,425 tweets/s (**2.3x**) |
 | 8 (8 partitions) | 5,240 tweets/s (**2.75x**) |
 
-The feed Redis runs at 100% of one core during delivery, so it is the bottleneck past 4 consumers.
+The feed Redis runs at 100% of one core during delivery, so it is the bottleneck past 4 consumers!
 
 Secondary index improved p99 follower-fetch latency from 5,754.40 ms to 0.398 ms (~14,000x).
 
