@@ -48,7 +48,7 @@ Hybrid delivers posts 21x faster than fan out everyone's, and it does **4.8%** o
 | 4 | 4,425 tweets/s (**2.3x**) |
 | 8 (8 partitions) | 5,240 tweets/s (**2.75x**) |
 
-The feed Redis runs at 100% of one core during delivery, so it is the bottleneck past 4 consumers!
+The Redis cache runs at 100% due to having only one core, so sharding it would boost Kafak's parallel processing performance.
 
 Secondary index improved p99 follower-fetch latency from 5,754.40 ms to 0.398 ms (~14,000x).
 
