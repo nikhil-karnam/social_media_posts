@@ -73,9 +73,7 @@ The follower-count column improved p99 popularity-check latency for celebrities 
 
 ## To Setup and Run
 
-On Linux, install [Go](https://go.dev/dl/), Java 17 (through your package manager, e.g. `sudo apt install openjdk-17-jdk-headless`), [Redis](https://redis.io/downloads/), [MySQL 8.4](https://dev.mysql.com/downloads/mysql/), [Kafka 4.3](https://kafka.apache.org/downloads), and [Cassandra 5.0](https://cassandra.apache.org/_/download.html) with their `bin` folders on your `PATH`. Then run `./start.sh` from the project folder. It starts Redis as 8 instances linked into one cluster.
-
-For the 10M-user results, MySQL's memory buffer was raised to 4 GB with `SET GLOBAL innodb_buffer_pool_size = 4294967296;`, since the default 128 MB can't hold the tables.
+On Linux, install [Go](https://go.dev/dl/), Java 17 (through your package manager, e.g. `sudo apt install openjdk-17-jdk-headless`), [Redis](https://redis.io/downloads/), [MySQL 8.4](https://dev.mysql.com/downloads/mysql/), [Kafka 4.3](https://kafka.apache.org/downloads), and [Cassandra 5.0](https://cassandra.apache.org/_/download.html) with their `bin` folders on your `PATH`. Then run `./start.sh` from the project folder. It starts Redis as 8 instances linked into one cluster. It also gives MySQL's primary node a 4 GB memory buffer, since the default 128 MB can't hold the tables at 10M users.
 
 To stop, run `./stop.sh`. Stopping doesn't delete the stored post and user data.
 
