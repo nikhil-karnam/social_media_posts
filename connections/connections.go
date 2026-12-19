@@ -23,7 +23,7 @@ type Mail struct {
 }
 
 // don't spam retry when redis is clearly down
-var Redis = redis.NewClient(&redis.Options{Addr: os.Getenv("REDIS_ADDR"), MaxRetries: -1})
+var Redis = redis.NewClusterClient(&redis.ClusterOptions{Addrs: strings.Split(os.Getenv("REDIS_ADDRS"), ","), MaxRetries: -1})
 var CelebRedis = redis.NewClient(&redis.Options{Addr: os.Getenv("CELEB_REDIS_ADDR"), MaxRetries: -1})
 
 // connection to cassandra nodes

@@ -30,7 +30,7 @@ done
 while pgrep -f CassandraDaemon > /dev/null; do sleep 1; done
 
 # redis
-redis-cli -p "$(echo "${REDIS_ADDR##*:}")" shutdown > /dev/null 2>&1
+for addr in ${REDIS_ADDRS//,/ }; do redis-cli -p "${addr##*:}" shutdown > /dev/null 2>&1; done
 redis-cli -p "$(echo "${CELEB_REDIS_ADDR##*:}")" shutdown > /dev/null 2>&1
 
 echo "stop complete!"

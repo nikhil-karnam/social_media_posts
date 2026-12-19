@@ -6,9 +6,17 @@ sql() { mysql -uroot --socket="$PWD/data/mysql$1.sock" -N -e "$2"; }
 port() { echo "${1##*:}"; }
 
 # 1. start redis
-if ! redis-cli -p "$(port "$REDIS_ADDR")" ping > /dev/null 2>&1; then
-  redis-server --port "$(port "$REDIS_ADDR")" --daemonize yes
-fi
+for addr in ${REDIS_ADDRS//,/ }; do
+  if ! redis-cli -p "$(port "$addr")" ping > /dev/null 2>&1; then
+    redis-server --port "$(port "$addr")" --daemonize yes --cluster-enabled yes --cluster-config-file "nodes-$(port "$addr").conf" --dbfilename "dump-$(port "$addr").rdb"
+  fi
+done
+# link the shards into one cluster the first time
+first="$(port "${REDIS_ADDRS%%,*}")"
+until redis-cli -p "$first" cluster info 2>/dev/null | grep -q cluster_state:ok; do
+  redis-cli --cluster create ${REDIS_ADDRS//,/ } --cluster-replicas 0 --cluster-yes > /dev/null 2>&1
+  sleep 1
+done
 if ! redis-cli -p "$(port "$CELEB_REDIS_ADDR")" ping > /dev/null 2>&1; then
   redis-server --port "$(port "$CELEB_REDIS_ADDR")" --daemonize yes
 fi
