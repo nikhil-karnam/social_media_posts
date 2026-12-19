@@ -6,7 +6,7 @@ Opening a feed without caching means looking up every account the user follows a
 
 Timeline caching fixes this. When someone posts, the post is copied into each follower's feed in Redis, so opening a feed is a single read. The post is also saved to the database for long-term storage. Kafka spreads this delivery work across several consumers so posts reach feeds faster.
 
-The common advice is that celebrities break this approach, since one post has to be copied into millions of feeds. So the code can also store celebrity posts once in a separate cache and merge them into feeds when they're opened. I tested whether that's actually needed: a post from an account with 10M followers reached every feed in 11 seconds, while Redis stayed about 30% busy on average. At this size, celebrities don't need special handling. It would only start to matter for the handful of accounts with 100M+ followers, where one post would take about 2 minutes at this rate, and even then, splitting that post's writes across more workers and Redis instances would bring it down.
+The common advice is that celebrities break this approach, since one post has to be copied into millions of feeds. So the code can also store celebrity posts once in a separate cache and merge them into feeds when they're opened. I tested whether that's actually needed: 10K posts, including one from an account with 10M followers, reached all feeds in 12 seconds, while Redis stayed about 32% busy on average. At this size, celebrities don't need special handling. It would only start to matter for the handful of accounts with 100M+ followers, where one post would take about 2 minutes at this rate, and even then, splitting that post's writes across more workers and Redis instances would bring it down.
 
 Another option is a regular cache: store each account's latest post in Redis and gather all ~150 when a feed is opened. In my tests, this overloaded Redis under heavy reading. Splitting Redis into more instances doesn't fix it, because each feed load still touches nearly every instance, so the work per instance doesn't drop. Adding copies of each instance does fix it, since reads get spread across the copies. So it can work too, it just takes many more requests per feed load.
 
@@ -51,7 +51,7 @@ Known limit: the outbox sends everything waiting in one write. If more than abou
 
 Timeline caching loads feeds 19x faster than building them from the database.
 
-A post from the celebrity reached all 10M followers' feeds in 11 seconds, with Redis about 30% busy on average during delivery (CPU utilization).
+One batch of 10K posts, including one from the celebrity, reached all feeds in 12 seconds, with Redis about 32% busy on average during delivery (CPU utilization).
 
 Delivering a backlog of posts, with 150 followers per user:
 
