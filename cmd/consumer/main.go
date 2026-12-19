@@ -32,9 +32,15 @@ func main() {
 		json.Unmarshal(msg.Value, &mail)
 
 		pipe := connections.Redis.Pipeline()
-		for _, follower := range functionality.GetFollowers(mail.User) {
+		for i, follower := range functionality.GetFollowers(mail.User) {
 			pipe.RPush(connections.Ctx, "mailbox:"+follower, msg.Value)
 			pipe.LTrim(connections.Ctx, "mailbox:"+follower, -200, -1)
+			// send every 10,000 followers so a celebrity's millions of writes don't all sit in memory at once
+			if (i+1)%10000 == 0 {
+				if _, err := pipe.Exec(connections.Ctx); err != nil {
+					return
+				}
+			}
 		}
 
 		if _, err := pipe.Exec(connections.Ctx); err != nil {

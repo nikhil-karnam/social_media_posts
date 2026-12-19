@@ -61,6 +61,7 @@ for n in 1 2 3; do
     --port=$((base + n - 1)) \
     --socket="$PWD/data/mysql$n.sock" \
     --mysqlx=OFF \
+    --innodb-buffer-pool-size=$([ "$n" = 1 ] && echo 4G || echo 128M) \
     --server-id=$n \
     --gtid-mode=ON \
     --enforce-gtid-consistency=ON \
