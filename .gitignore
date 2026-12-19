@@ -3,3 +3,5 @@ dump.rdb
 *.log
 nodes-*.conf
 dump-*.rdb
+nodes-*.conf
+dump-*.rdb
