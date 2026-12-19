@@ -30,7 +30,7 @@ Imagine this: a post goes to the database, the sender dies, and the post now doe
 
 Every user follows all 10 celebrities (1M followers each). The first 10,000 users also follow 50 regular users each. 10.5M follow relationships in total.
 
-5 batches sent 10 seconds apart, each with 10,000 normal posts + 10 celeb posts (~1K posts/s).
+5 batches sent 10 seconds apart, each with 10K normal posts + 10 celeb posts (~1K posts/s).
 
 | Strategy | Feed-Fetch p99 | Slowest Delivery |
 |---|---|---|
@@ -38,9 +38,7 @@ Every user follows all 10 celebrities (1M followers each). The first 10,000 user
 | Fan Out Everyone's | 9.42 ms | 23,103 ms |
 | Fan Out Only Normal Posts (Hybrid) | 8.91 ms | 1,082 ms |
 
-Hybrid matches optimal read performance, and is 19.4x better than no caching.
-
-Hybrid delivers posts 21x faster than fan out everyone's, and it does **4.8%** of fan out everyone's delivery work: 500K normal posts + 10 celeb posts written per batch, instead of 10.5M.
+Hybrid is 19.4x faster at reading than reading directly from the database. Hybrid also delivers posts 21x faster than fan out everyone's, by doing **4.8%** of the delivery work: 500K normal posts + 10 celeb posts written per batch, instead of 10.5M.
 
 Delivering 10K posts with 150 followers per user:
 
