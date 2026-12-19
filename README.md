@@ -51,7 +51,7 @@ Known limit: the outbox sends everything waiting in one write. If more than abou
 
 Timeline caching loads feeds 19x faster than building them from the database.
 
-A post from the celebrity reached all 10M followers' feeds in 11 seconds, with Redis about 30% busy on average during delivery.
+A post from the celebrity reached all 10M followers' feeds in 11 seconds, with Redis about 30% busy on average during delivery (CPU utilization).
 
 Delivering a backlog of posts, with 150 followers per user:
 
