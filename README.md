@@ -42,13 +42,17 @@ Hybrid matches optimal read performance, and is 19.4x better than no caching.
 
 Hybrid delivers posts 21x faster than fan out everyone's, and it does **4.8%** of fan out everyone's delivery work: 500K normal posts + 10 celeb posts written per batch, instead of 10.5M.
 
+Delivering 10K posts with 150 followers per user:
+
 | Kafka Consumers | Cache-Delivery Throughput |
 |---|---|
-| 1 | 1,903 tweets/s |
-| 4 | 4,425 tweets/s (**2.3x**) |
-| 8 (8 partitions) | 5,240 tweets/s (**2.75x**) |
+| 1 | 1,903 posts/s |
+| 4 | 4,425 posts/s (**2.3x**) |
+| 8 | 5,240 posts/s (**2.75x**) |
+| 8 consumers + 4 Redis shards | 7,231 posts/s (**3.8x**) |
+| 8 consumers + 8 Redis shards | 8,471 posts/s (**4.5x**) |
 
-The Redis cache runs at 100% due to having only one core, so sharding it would boost Kafak's parallel processing performance.
+With one consumer, the consumer is the bottleneck. With 8 consumers, Redis CPU became the bottleneck because each Redis instance has only one usable core which was being maxed out. At 8 shards, the consumers are now the bottleneck again.
 
 Secondary index improved p99 follower-fetch latency from 5,754.40 ms to 0.398 ms (~14,000x).
 
