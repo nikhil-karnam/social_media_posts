@@ -2,7 +2,7 @@ Written in Go with timeline caching (Redis, split across 8 instances), replicate
 
 ## Caching
 
-Opening a feed without caching means looking up every account the user follows and fetching each one's latest post from the database. With about 150 follows, that's 150 lookups every time someone opens the app. My tests showed that this couldn't handle even 1000 reads per second on my fat 24 core PC.
+Opening a feed without caching means looking up every account the user follows and fetching each one's latest post from the database. With about 150 follows, that's 150 lookups every time someone opens the app. My tests showed that this couldn't handle even 550 reads per second on my fat 24 core PC.
 
 Timeline caching fixes this. When someone posts, the post is copied into each follower's feed, so opening a feed is a single read. The post is also saved to the database for long-term storage. Kafka spreads this delivery work across several consumers so posts reach feeds faster.
 
@@ -55,7 +55,7 @@ I simulated people posting 1,000 times a second, and at the same time sent feed 
 | No Caching (build each feed from the database) | 500 |
 | Timeline Caching | 9,000 (**18x**) |
 
-Without caching, the database was the bottleneck, since each feed refresh is about 450 reads in Cassandra (150 x 3 nodes). Timeline caching removed it: a feed refresh becomes one read from Redis, light enough that each of the 8 Redis instances stayed about 5% busy. The bottleneck then became the API, which packages and sends each feed, and it used up the PC. Nonetheless, timeline caching improved things.
+Without caching, the database was the bottleneck, since each feed refresh is about 450 reads in Cassandra (150 x 3 nodes). Timeline caching removed it: a feed refresh becomes one read from Redis, light enough that each of the 8 Redis instances stayed about 5% busy. The bottleneck then became the API, which packages and sends each feed, and it used up the PC.
 
 | Feed refreshes/s | No Caching p99 | Timeline Caching p99 |
 |---|---|---|
