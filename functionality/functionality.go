@@ -36,6 +36,22 @@ func SignupBatch(users, emails []string) bool {
 	return err == nil
 }
 
+func Follow(user, target string) {
+	// already following
+	if _, err := connections.Mysql.Exec("INSERT INTO follows (user, target) VALUES (?, ?)", user, target); err != nil {
+		return
+	}
+
+	key := "followers:" + target
+	if connections.Redis.Exists(connections.Ctx, key).Val() == 1 {
+		connections.Redis.Incr(connections.Ctx, key)
+	} else { //notcached: count followers from mysql and cache it 
+		var count int
+		connections.Mysql.QueryRow("SELECT COUNT(*) FROM follows WHERE target = ?", target).Scan(&count)
+		connections.Redis.Set(connections.Ctx, key, count, 0)
+	}
+}
+
 func FollowBatch(users, targets []string) {
 	insert := "INSERT INTO follows (user, target) VALUES" + strings.Repeat(" (?, ?),", len(users))
 	update := "UPDATE users SET follower_count = follower_count + 1 WHERE username IN (" + strings.Repeat("?, ", len(targets))
@@ -149,10 +165,14 @@ func UserExists(user string) bool {
 }
 
 func GetFollowerCount(user string) int {
+	key := "followers:" + user
+	if count, err := connections.Redis.Get(connections.Ctx, key).Int(); err == nil {
+		return count
+	}
+	//not cached: count followers from mysql and cache it
 	var count int
-	connections.Mysql.QueryRow("SELECT follower_count FROM users WHERE username = ?", user).Scan(&count)
-	//the naive query
-	//connections.Mysql.QueryRow("SELECT COUNT(*) FROM follows WHERE target = ?", user).Scan(&count)
+	connections.Mysql.QueryRow("SELECT COUNT(*) FROM follows WHERE target = ?", user).Scan(&count)
+	connections.Redis.Set(connections.Ctx, key, count, 0)
 	return count
 }
 
@@ -209,18 +229,18 @@ func OpenMail(user string) []string {
 	//hashset keyed by time and user, to sort by time first
 	all := map[string]string{}
 
-	texts, _ := connections.Redis.LRange(connections.Ctx, "mailbox:"+user, 0, -1).Result()
-	for _, text := range texts {
+	mails, _ := connections.Redis.LRange(connections.Ctx, "mailbox:"+user, 0, -1).Result()
+	for _, m := range mails {
 		var mail connections.Mail
-		json.Unmarshal([]byte(text), &mail)
+		json.Unmarshal([]byte(m), &mail)
 		all[fmt.Sprintf("%020d:%s", mail.Time, mail.User)] = mail.Tweet
 	}
 
-	posts, _ := connections.CelebRedis.MGet(connections.Ctx, GetCelebFollows(user)...).Result()
-	for _, p := range posts {
-		if p != nil {
+	celebMails, _ := connections.CelebRedis.MGet(connections.Ctx, GetCelebFollows(user)...).Result()
+	for _, m := range celebMails {
+		if m != nil {
 			var mail connections.Mail
-			json.Unmarshal([]byte(p.(string)), &mail)
+			json.Unmarshal([]byte(m.(string)), &mail)
 			all[fmt.Sprintf("%020d:%s", mail.Time, mail.User)] = mail.Tweet
 		}
 	}
@@ -243,16 +263,24 @@ func DumpsterfireOpenMail(user string) []string {
 	}
 
 	all := map[string]string{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
 
+	// fetch the latest posts of everyone you follow, in parallel
 	for _, target := range GetFollows(user) {
-		var tweet string
-		var postedAt int64
-		err := connections.Cassandra.Query("SELECT tweet, posted_at FROM posts WHERE username = ? LIMIT 1", target).
-			Consistency(gocql.Quorum).RetryPolicy(connections.Fallback).Scan(&tweet, &postedAt)
-		if err == nil {
-			all[fmt.Sprintf("%020d:%s", postedAt, target)] = tweet
-		}
+		wg.Go(func() {
+			var tweet string
+			var postedAt int64
+			err := connections.Cassandra.Query("SELECT tweet, posted_at FROM posts WHERE username = ? LIMIT 1", target).
+				Consistency(gocql.All).RetryPolicy(connections.Fallback).Scan(&tweet, &postedAt)
+			if err == nil {
+				mu.Lock()
+				all[fmt.Sprintf("%020d:%s", postedAt, target)] = tweet
+				mu.Unlock()
+			}
+		})
 	}
+	wg.Wait()
 
 	var feed []string
 	for _, k := range slices.Backward(slices.Sorted(maps.Keys(all))) {
