@@ -42,16 +42,18 @@ Known limit: the outbox sends everything waiting in one write. If more than abou
 
 10M users and 1 celebrity, followed by all 10M users. The first 10,000 users also follow 150 regular users each, for 11.5M follows in total. Everything ran on one PC with 24 cores.
 
-The point of a timeline cache is handling heavy traffic. When the hardware can't process and return requests as fast as they come in, they build up in a buffer, and response times keep growing for as long as the traffic continues. So I simulated people posting 1,000 times a second, and at the same time sent feed load requests at a steady rate for 10 seconds, without waiting for earlier ones to finish. I raised the read rate until each version took longer than 10 seconds to answer them all, meaning requests had started building up.
+Both tests measure capacity. When the hardware can't process and return requests as fast as they come in, they build up in a buffer, and response times keep growing for as long as the traffic continues. Each fix below removed one bottleneck, and the limit moved to the next one.
+
+### Feed Refreshes
+
+I simulated people posting 1,000 times a second, and at the same time sent feed refreshes at a steady rate for 10 seconds, without waiting for earlier ones to finish. I raised the rate until each version took longer than 10 seconds to answer them all, meaning requests had started building up.
 
 | Strategy | Most feed refreshes/s before load times grew uncontrollably |
 |---|---|
 | No Caching (build each feed from the database) | 500 |
 | Timeline Caching | 9,000 (**18x**) |
 
-At those rates, p99 feed-load time was 30.76 ms without caching and 42.58 ms with timeline caching.
-
-Past 500 feed refreshes/s, building feeds from the database fell further behind with every step, while timeline caching kept up:
+Without caching, the database was the bottleneck, since each feed refresh is about 450 reads in Cassandra. Timeline caching removed it: a feed refresh becomes one read from Redis, light enough that each of the 8 Redis instances stayed about 5% busy. The bottleneck then became the API, which packages and sends each feed, and it used up the PC.
 
 | Feed refreshes/s | No Caching p99 | Timeline Caching p99 |
 |---|---|---|
@@ -64,21 +66,21 @@ Past 500 feed refreshes/s, building feeds from the database fell further behind 
 
 The database's times past 500 feed refreshes/s aren't a ceiling. They're how far behind it got in 10 seconds, and longer traffic would make them worse.
 
-Both versions ran through the same API with the same posting traffic, so the difference comes only from where each feed's posts are read. Without caching, each feed refresh is about 450 reads in Cassandra. With timeline caching, it's one read from Redis, light enough that each of the 8 Redis instances stayed about 5% busy at 10,000 feed refreshes/s. The busiest part was the API, which packages and sends each feed.
+### Posting
 
-One batch of 10K posts, including one from the celebrity, reached all feeds in 12 seconds, with Redis about 32% busy on average during delivery (CPU utilization).
+I measured how fast a backlog of posts got delivered into followers' feeds, with 150 followers per user. That rate is the most posting the app can take before deliveries start building up.
 
-Delivering a backlog of posts, with 150 followers per user:
-
-| Setup | Delivery Throughput |
+| Setup | Posts delivered/s |
 |---|---|
-| 1 consumer | 1,903 posts/s |
-| 4 consumers | 4,425 posts/s (**2.3x**) |
-| 8 consumers | 4,720 posts/s (**2.5x**) |
-| 8 consumers + 4 Redis instances | 7,231 posts/s (**3.8x**) |
-| 8 consumers + 8 Redis instances | 8,471 posts/s (**4.5x**) |
+| 1 consumer | 1,903 |
+| 4 consumers | 4,425 (**2.3x**) |
+| 8 consumers | 4,720 (**2.5x**) |
+| 8 consumers + 4 Redis instances | 7,231 (**3.8x**) |
+| 8 consumers + 8 Redis instances | 8,471 (**4.5x**) |
 
-With one consumer, the consumer is the bottleneck. With 8 consumers, Redis became the bottleneck, because each Redis instance has only one usable core, and it was maxed out. With 8 Redis instances, the consumers are the bottleneck again.
+With 1 consumer, the consumer was the bottleneck. With 8 consumers, Redis became the bottleneck. Each post is about 300 Redis commands, one add and one trim per follower, and each Redis instance has only one usable core, which was maxed out. Splitting Redis into 8 instances removed that, and the consumers became the bottleneck again.
+
+### User Data
 
 On the earlier setup of 1M users and 10.5M follows:
 
