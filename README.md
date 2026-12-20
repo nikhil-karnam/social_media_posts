@@ -2,7 +2,7 @@ Written in Go with timeline caching (Redis, split across 8 instances), replicate
 
 ## Caching
 
-Opening a feed without caching means looking up every account the user follows and fetching each one's latest post from the database. With about 150 follows, that's 150 lookups every time someone opens the app. My tests showed that this couldn't handle even 550 reads per second on my fat 24 core PC.
+Opening a feed without caching means looking up every account the user follows and fetching each one's latest post from the database. With about 150 follows, that's 150 lookups every time someone opens the app. My tests showed that this couldn't handle even 500 reads per second on my fat 24 core PC.
 
 Timeline caching fixes this. When someone posts, the post is copied into each follower's feed, so opening a feed is a single read. The post is also saved to the database for long-term storage. Kafka spreads this delivery work across several consumers so posts reach feeds faster.
 
