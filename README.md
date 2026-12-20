@@ -66,7 +66,7 @@ Without caching, the database was the bottleneck, since each feed refresh is abo
 | 2,000 | 30.83 s | 16.18 ms |
 | 5,000 | 85.98 s | 885.71 ms |
 
-The database's times past 500 feed refreshes/s aren't a ceiling. They're how far behind it got in 10 seconds, and longer traffic would make them worse. 85 seconds is crazy. Only iPad kids would wait for all that.
+The database's times past 500 feed refreshes/s aren't a ceiling. They're how far behind it got in 10 seconds, and longer traffic would make them worse. 85 seconds is crazy. That's slower than how fast Avengers: Doomsday was spoiled for me.
 
 ### Posting
 
