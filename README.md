@@ -1,4 +1,4 @@
-Written in Go with timeline caching (Redis, split across 8 instances), replicated storage (Cassandra and MySQL), Kafka for delivering posts to feeds, and an outbox so every post reaches feeds with no loss or duplicates. Inspired by Twitter's architecture.
+Written in Go with timeline caching (Redis, split across 8 instances), replicated storage (Cassandra and MySQL), Kafka for delivering posts to feeds, and solving the dual-write problem so every post reaches feeds with no loss or duplicates. Inspired by Twitter's architecture.
 
 ## Caching
 
