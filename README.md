@@ -42,7 +42,7 @@ Known limit: the outbox sends everything waiting in one write. If more than abou
 
 10M users and 1 celebrity, followed by all 10M users. The first 10,000 users also follow 150 regular users each, for 11.5M follows in total. Everything ran on one PC with 24 cores.
 
-The point of a timeline cache is handling heavy traffic, so I tested feed refreshes while people kept posting 1,000 times a second. Feed refreshes were sent at a steady rate for 10 seconds without waiting for earlier ones to finish, the way real users send them. When the hardware can't process and return requests as fast as they come in, they build up in a buffer, and load times keep growing for as long as the traffic continues. I raised the rate until that happened for each version.
+The point of a timeline cache is handling heavy traffic. When the hardware can't process and return requests as fast as they come in, they build up in a buffer, and response times keep growing for as long as the traffic continues. So I simulated people posting 1,000 times a second, and at the same time sent feed load requests at a steady rate for 10 seconds, without waiting for earlier ones to finish. I raised the read rate until each version took longer than 10 seconds to answer them all, meaning requests had started building up.
 
 | Strategy | Most feed refreshes/s before load times grew uncontrollably |
 |---|---|
