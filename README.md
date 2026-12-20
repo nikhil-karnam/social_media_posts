@@ -48,7 +48,7 @@ Both read and write scaling tests measure capacity. When the hardware can't proc
 
 ### Feed Refreshes
 
-I simulated people posting 1,000 times a second, and at the same time sent feed refreshes at a steady rate for 10 seconds, without waiting for earlier ones to finish. I raised the rate until each version took longer than 10 seconds to answer them all, meaning requests had started building up.
+I simulated people posting 1,000 times a second, and at the same time sent feed refreshes at a steady rate for 10 seconds, without waiting for earlier ones to finish. I raised the rate until each version took a little bit longer than 10 seconds to answer them all, meaning requests had started building up, and that was past what the system could handle.
 
 | Strategy | Most feed refreshes/s before load times grew uncontrollably |
 |---|---|
