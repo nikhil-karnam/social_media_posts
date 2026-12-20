@@ -2,7 +2,7 @@ Written in Go with timeline caching (Redis, split across 8 instances), replicate
 
 ## Caching
 
-Opening a feed without caching means looking up every account the user follows and fetching each one's latest post from the database. With about 150 follows, that's 150 lookups every time someone opens the app, which is slow.
+Opening a feed without caching means looking up every account the user follows and fetching each one's latest post from the database. With about 150 follows, that's 150 lookups every time someone opens the app. Each post is also stored on 3 database nodes and every lookup checks all 3, so one feed refresh is about 450 reads.
 
 Timeline caching fixes this. When someone posts, the post is copied into each follower's feed in Redis, so opening a feed is a single read. The post is also saved to the database for long-term storage. Kafka spreads this delivery work across several consumers so posts reach feeds faster.
 
@@ -40,16 +40,31 @@ Known limit: the outbox sends everything waiting in one write. If more than abou
 
 ## Results
 
-10M users and 1 celebrity, followed by all 10M users. The first 10,000 users also follow 150 regular users each, for 11.5M follows in total.
+10M users and 1 celebrity, followed by all 10M users. The first 10,000 users also follow 150 regular users each, for 11.5M follows in total. Everything ran on one PC with 24 cores.
 
-5 batches sent 10 seconds apart, each with 10K normal posts and 1 celebrity post (~1K posts/s).
+The point of a timeline cache is handling heavy traffic, so I tested feed refreshes while people kept posting 1,000 times a second. Feed refreshes were sent at a steady rate for 10 seconds without waiting for earlier ones to finish, the way real users send them. When the hardware can't process and return requests as fast as they come in, they build up in a buffer, and load times keep growing for as long as the traffic continues. I raised the rate until that happened for each version.
 
-| Strategy | Feed-Load p99 |
+| Strategy | Most feed refreshes/s before load times grew uncontrollably |
 |---|---|
-| No Caching (build each feed from the database) | 207.46 ms |
-| Timeline Caching | 10.99 ms |
+| No Caching (build each feed from the database) | 500 |
+| Timeline Caching | 9,000 (**18x**) |
 
-Timeline caching loads feeds 19x faster than building them from the database.
+At those rates, p99 feed-load time was 30.76 ms without caching and 42.58 ms with timeline caching.
+
+Past 500 feed refreshes/s, building feeds from the database fell further behind with every step, while timeline caching kept up:
+
+| Feed refreshes/s | No Caching p99 | Timeline Caching p99 |
+|---|---|---|
+| 500 | 30.76 ms | 2.14 ms |
+| 750 | 4.55 s | 4.67 ms |
+| 1,000 | 11.00 s | 10.79 ms |
+| 1,500 | 20.35 s | 4.70 ms |
+| 2,000 | 30.83 s | 16.18 ms |
+| 5,000 | 85.98 s | 885.71 ms |
+
+The database's times past 500 feed refreshes/s aren't a ceiling. They're how far behind it got in 10 seconds, and longer traffic would make them worse.
+
+Both versions ran through the same API with the same posting traffic, so the difference comes only from where each feed's posts are read. Without caching, each feed refresh is about 450 reads in Cassandra. With timeline caching, it's one read from Redis, light enough that each of the 8 Redis instances stayed about 5% busy at 10,000 feed refreshes/s. The busiest part was the API, which packages and sends each feed.
 
 One batch of 10K posts, including one from the celebrity, reached all feeds in 12 seconds, with Redis about 32% busy on average during delivery (CPU utilization).
 
