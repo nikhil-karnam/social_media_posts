@@ -84,16 +84,18 @@ With 1 consumer, the consumer was the bottleneck. With 8 consumers, Redis became
 
 ### User Data
 
-With 10M users and 11.5M follows, and the follows table fully in MySQL's memory buffer (the way Twitter kept its follower data in memory):
+Testing a secondary index to fetch a list of followers given a user, and testing a separate column to quickly get follower count to check if a user is a celebrity.
 
-| Query | Without | With | Speedup |
+...with 10M users, 11.5M follows, and the follows table fully in MySQL's memory buffer, the way Twitter kept its follower data in memory:
+
+| Query | Bad Schema | Good Schema | Speedup |
 |---|---|---|---|
-| Fetch a user's followers (secondary index) | 748 ms | 0.11 ms | ~7,000x |
-| Check if someone is a celebrity (follower-count column) | 746 ms | 0.10 ms | ~7,400x |
+| Fetch a user's followers | 748 ms | 0.11 ms | ~7,000x |
+| Check if someone is a celebrity | 746 ms | 0.10 ms | ~7,400x |
 
-Without the index or the column, both queries have to go through nearly the whole follows table. Since every post delivery fetches the poster's followers, this also matters for capacity: at 0.75 s per query, the 24 cores could only handle about 30 lookups a second, while at 0.1 ms they can handle thousands.
+Without the secondary index or the denormalization, both queries have to go through nearly the whole follows table. This also matters for capacity: at 0.75 s per query, the 24 cores could only handle about 30 lookups a second, while at 0.1 ms they can handle thousands.
 
-Reading from disk instead, before the table was in memory, the slow queries took 5.9 s and 3.0 s, while the fast ones stayed under 1 ms.
+Reading from disk instead, before the table was in memory, the slow queries took 5.9 s and 3.0 s, while the fast ones still stayed under 1 ms.
 
 ## To Setup and Run
 
