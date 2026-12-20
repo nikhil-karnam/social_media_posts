@@ -84,11 +84,16 @@ With 1 consumer, the consumer was the bottleneck. With 8 consumers, Redis became
 
 ### User Data
 
-On an earlier setup of 1M users and 10.5M follows:
+With 10M users and 11.5M follows, and the follows table fully in MySQL's memory buffer (the way Twitter kept its follower data in memory):
 
-The secondary index improved p99 follower-fetch latency from 5,754.40 ms to 0.398 ms (~14,000x).
+| Query | Without | With | Speedup |
+|---|---|---|---|
+| Fetch a user's followers (secondary index) | 748 ms | 0.11 ms | ~7,000x |
+| Check if someone is a celebrity (follower-count column) | 746 ms | 0.10 ms | ~7,400x |
 
-The follower-count column improved p99 popularity-check latency for celebrities from 263.03 ms to 0.095 ms (~2,800x). For regular users, both take about 0.35 ms.
+Without the index or the column, both queries have to go through nearly the whole follows table. Since every post delivery fetches the poster's followers, this also matters for capacity: at 0.75 s per query, the 24 cores could only handle about 30 lookups a second, while at 0.1 ms they can handle thousands.
+
+Reading from disk instead, before the table was in memory, the slow queries took 5.9 s and 3.0 s, while the fast ones stayed under 1 ms.
 
 ## To Setup and Run
 
